@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <title>Rotterdam Europoint - Excel Dashboard</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Junge&display=swap" rel="stylesheet" />
+  <style>
+    /* ===== Theme (geïnspireerd op Cie. Development: minimalistisch, veel wit, sterke typografie) ===== */
+    :root {
+      --clr-blue: #b9d7e2;
+      --clr-black: #4a4a4a;
+      --clr-white: #ffffff;
+      --clr-green: #6fb43e;
+      --clr-bg: var(--clr-white);
+      --clr-surface: #fdfefe;
+      --clr-border: #dae6ea;
+      --clr-border-soft: #eef3f5;
+      --clr-text: var(--clr-black);
+      --clr-text-soft: #5a5a5a;
+      --clr-accent: var(--clr-green);
+      --clr-accent-rgb: 111,180,62;
+      --radius-sm: 4px;
+      --radius-md: 10px;
+      --shadow-sm: 0 2px 4px -2px rgba(0,0,0,.05),0 4px 12px -4px rgba(0,0,0,.06);
+      --shadow-lg: 0 8px 24px -8px rgba(0,0,0,.08);
+      --font-sans: 'Junge', 'Helvetica Neue', Arial, system-ui, sans-serif;
+      --transition: .28s cubic-bezier(.4,.2,.2,1);
+      color-scheme: light;
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: var(--font-sans); background: var(--clr-bg); color: var(--clr-text); -webkit-font-smoothing: antialiased; }
+    header { padding: clamp(1.5rem,3vw,3rem) clamp(1.2rem,3.5vw,3.5rem) 1rem; position:relative; }
+    header h1 { font-size: clamp(2.2rem,3.8vw,3.4rem); line-height:1.05; letter-spacing:.01em; margin:0 0 .6rem; font-weight:400; font-family: 'Junge', serif; }
+    header p.lead { margin:0; max-width: 780px; font-size: clamp(.95rem,1.2vw,1.125rem); line-height:1.4; color: var(--clr-text-soft); }
+    .accent-bar { height:5px; width:120px; background: linear-gradient(90deg, var(--clr-accent), rgba(var(--clr-accent-rgb),.35)); border-radius:3px; margin: 1.25rem 0 0; }
+    main { padding: 0 clamp(1.2rem,3.5vw,3.5rem) 3rem; }
+    .panel { background: var(--clr-surface); border:1px solid var(--clr-border); border-radius: var(--radius-md); padding: 1.4rem 1.4rem 2rem; box-shadow: var(--shadow-sm); position: relative; overflow:hidden; margin-bottom: 2rem; }
+    .panel h2 { margin:0 0 1.1rem; font-size: 1rem; font-weight:400; letter-spacing:.15em; text-transform: uppercase; color: var(--clr-text-soft); font-family:'Junge', serif; }
+    .grid { display: grid; gap: 2rem; }
+    @media (min-width:1100px){ .grid { grid-template-columns: 340px 1fr; align-items: start; } .grid .panel { margin-bottom: 0; } }
+    .controls { display: flex; flex-direction: column; gap: 1.2rem; }
+    .control-group { border:1px solid var(--clr-border-soft); padding: .85rem .95rem .9rem; border-radius: var(--radius-sm); background: linear-gradient(145deg,#fff,#fafafa); position: relative; }
+    .control-group > .label, details summary { font-size: .65rem; font-weight:600; text-transform: uppercase; letter-spacing:.09em; color: var(--clr-text-soft); display:block; }
+    details summary { cursor: pointer; padding: 0; margin-bottom: .65rem; }
+    .chips { display:flex; flex-wrap:wrap; gap:.45rem; }
+    .chip { --active-bg: rgba(var(--clr-accent-rgb),.15); --active-border: var(--clr-accent); position:relative; display:inline-flex; align-items:center; gap:.4ch; padding:.4rem .7rem .42rem; font-size:.72rem; font-weight:400; border:1px solid var(--clr-border); border-radius: 999px; cursor:pointer; background:var(--clr-white); line-height:1.1; transition: var(--transition); font-family:'Junge', serif; }
+    .chip input { display:none; }
+    .chip[data-active="true"] { background: var(--active-bg); border-color: var(--active-border); color: #000; }
+    .chip:hover { border-color: var(--clr-accent); }
+    .segmented { display:inline-flex; border:1px solid var(--clr-border); border-radius: 999px; overflow:hidden; background:#fff; }
+    .segmented label { font-size:.68rem; padding:.45rem .9rem; cursor:pointer; position:relative; font-weight:500; letter-spacing:.04em; }
+    .segmented input { display:none; }
+    .segmented label:hover { background: rgba(var(--clr-accent-rgb),.08); }
+    .segmented input:checked + span { background: var(--clr-accent); color:#111; box-shadow: inset 0 0 0 1px var(--clr-accent); }
+    .segmented label span { display:block; padding:.2rem .4rem; border-radius: 999px; transition: var(--transition); }
+    .toolbar { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; }
+    button.primary, button.ghost { font:inherit; cursor:pointer; border-radius: 999px; padding:.55rem 1.05rem .6rem; font-size:.7rem; letter-spacing:.15em; font-weight:400; text-transform:uppercase; border:1px solid var(--clr-border); background:var(--clr-white); transition: var(--transition); position:relative; font-family:'Junge', serif; }
+    button.primary { background: var(--clr-accent); border-color: var(--clr-accent); color:#fff; }
+    button.primary:hover { filter: brightness(.95); }
+    button.ghost:hover { border-color: var(--clr-accent); color:#000; }
+    canvas { width:100%; height: 520px !important; }
+    .chart-wrap { position:relative; }
+    .chart-bg-fade { position:absolute; inset:0; background: radial-gradient(circle at 70% 30%, rgba(var(--clr-accent-rgb),.07), transparent 70%); pointer-events:none; mix-blend-mode:multiply; }
+    table { width:100%; border-collapse: collapse; margin-top:1.1rem; font-size:.74rem; background:linear-gradient(180deg,#ffffff,#f7fbfd); border:1px solid var(--clr-border); border-radius: var(--radius-sm); overflow:hidden; box-shadow: var(--shadow-sm); }
+    thead { background: linear-gradient(90deg,#fafafa,#f1f1f1); }
+    th, td { padding:.55rem .65rem; text-align:right; border-bottom:1px solid var(--clr-border-soft); }
+    th { font-weight:400; font-size:.62rem; letter-spacing:.18em; text-transform:uppercase; color: var(--clr-text-soft); font-family:'Junge', serif; }
+    td:first-child, th:first-child { text-align:left; }
+    tbody tr:last-child td { border-bottom:0; }
+    caption { text-align:left; font-weight:400; padding:.8rem .2rem .3rem; font-size:.7rem; letter-spacing:.18em; text-transform:uppercase; color: var(--clr-text-soft); font-family:'Junge', serif; }
+    .note { font-size:.62rem; text-transform:uppercase; letter-spacing:.08em; margin-top:1.1rem; color: var(--clr-text-soft); }
+    footer { padding: 2.5rem clamp(1.2rem,3.5vw,3.5rem) 3rem; font-size:.65rem; color: var(--clr-text-soft); }
+    footer a { color: inherit; text-decoration:none; border-bottom:1px solid rgba(var(--clr-accent-rgb),.4); }
+    footer a:hover { color:#000; border-color: var(--clr-accent); }
+    body { animation: fadeIn .6s ease; }
+    @keyframes fadeIn { from { opacity:0; transform: translateY(4px);} to { opacity:1; transform:none;} }
+    
+    /* Excel Grid Styles */
+    .excel-grid { 
+      margin-top: 1rem; 
+      border: 1px solid var(--clr-border); 
+      border-radius: var(--radius-sm); 
+      overflow: auto; 
+      max-height: 600px;
+      background: #fff;
+    }
+    .excel-grid table { 
+      margin: 0; 
+      font-size: .68rem; 
+      border-radius: 0;
+      background: #fff;
+    }
+    .excel-grid th { 
+      background: linear-gradient(90deg,#f8f9fa,#e9ecef); 
+      position: sticky; 
+      top: 0; 
+      z-index: 10;
+      min-width: 60px;
+      font-weight: 600;
+    }
+    .excel-grid td { 
+      min-width: 60px; 
+      position: relative;
+      padding: .3rem .4rem;
+    }
+    .excel-grid .row-header { 
+      background: linear-gradient(90deg,#f8f9fa,#e9ecef); 
+      position: sticky; 
+      left: 0; 
+      z-index: 5;
+      font-weight: 600;
+      text-align: center !important;
+      min-width: 40px !important;
+    }
+    .cell-input { 
+      border: none; 
+      background: transparent; 
+      width: 100%; 
+      font: inherit; 
+      padding: 0;
+      text-align: inherit;
+    }
+    .cell-input:focus { 
+      outline: 2px solid var(--clr-accent); 
+      background: rgba(var(--clr-accent-rgb),.05);
+    }
+    .formula-cell { background: rgba(var(--clr-blue),.1); }
+    
+    /* Tabs */
+    .tabs { 
+      display: flex; 
+      gap: .5rem; 
+      margin-bottom: 1rem; 
+      border-bottom: 1px solid var(--clr-border);
+    }
+    .tab { 
+      padding: .5rem 1rem; 
+      cursor: pointer; 
+      border: 1px solid var(--clr-border); 
+      border-bottom: none;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      background: #f8f9fa;
+      font-size: .7rem;
+      font-weight: 500;
+      transition: var(--transition);
+    }
+    .tab.active { 
+      background: var(--clr-white); 
+      border-color: var(--clr-border) var(--clr-border) var(--clr-white) var(--clr-border);
+      color: var(--clr-accent);
+    }
+    .tab:hover { background: var(--clr-white); }
+
+    /* Parameter inputs */
+    .param-grid { display: grid; grid-template-columns: 80px repeat(4, 1fr); gap: .5rem .3rem; font-size: .7rem; align-items: center; }
+    .param-grid > span { font-size: .6rem; text-align: right; padding-right: .5rem; color: var(--clr-text-soft); }
+    .param-grid > strong { grid-column: 1 / -1; margin: .5rem 0 .1rem; font-size: .6rem; letter-spacing: .08em; text-transform: uppercase; }
+    .param-grid input { width: 100%; font-size: .7rem; padding: .3rem .2rem; border: 1px solid var(--clr-border-soft); border-radius: 3px; text-align: right; background: #fff; }
+    .param-grid input:focus { outline: 1px solid var(--clr-accent); }
+    details[open] summary { margin-bottom: 1rem; }
+    .bvo-input-group { display: flex; align-items: center; gap: .5rem; margin-bottom: 1rem; }
+    .bvo-input-group label { font-size: .7rem; }
+    .bvo-input-group input { max-width: 80px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Rotterdam Europoint Dashboard</h1>
+    <p class="lead">Interactieve Excel-integratie met scenario analyse en directe celbewerking. Pas parameters aan en zie direct het effect op berekeningen uit het Excel-bestand.</p>
+    <div class="accent-bar" aria-hidden="true"></div>
+  </header>
+  <main>
+    <div class="grid">
+      <section class="panel" aria-label="Instellingen">
+        <h2>Scenario Instellingen</h2>
+        <div class="controls" id="controlRoot">
+          <div class="control-group" id="colSelect">
+            <span class="label">Kolommen</span>
+            <div class="chips" id="seriesChips"></div>
+          </div>
+          
+          <div class="control-group" id="parameterEditor">
+             <span class="label">Parameters per Scenario</span>
+             <div id="parameterContainer" style="margin-top: .5rem;"></div>
+             <small class="note" style="margin-top:.5rem;">Resultaat = (Maand huur × 12) / Yield − (Stichting €/m² × BVO)</small>
+          </div>
+
+          <div class="control-group">
+            <span class="label">Weergave</span>
+            <div class="segmented" id="modeSeg">
+              <label><input type="radio" name="mode" value="grouped" checked><span>Gegroepeerd</span></label>
+              <label><input type="radio" name="mode" value="stacked"><span>Gestapeld</span></label>
+            </div>
+          </div>
+          
+          <div class="toolbar" id="actionBar">
+            <button type="button" class="ghost" id="exportPngBtn">Exporteer PNG</button>
+            <button type="button" class="primary" id="refreshDataBtn">Ververs Excel Data</button>
+          </div>
+        </div>
+      </section>
+      
+      <section class="panel" aria-label="Visualisatie">
+        <h2>Scenario Visualisatie</h2>
+        <div class="chart-wrap">
+          <div class="chart-bg-fade" aria-hidden="true"></div>
+          <canvas id="chart"></canvas>
+        </div>
+        <table id="detail-table">
+          <caption>Scenario details</caption>
+          <thead>
+            <tr><th></th><th>Laag</th><th>Hoog</th><th>Monument laag</th><th>Monument hoog</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+    </div>
+
+    <!-- Excel Grid Editor Section -->
+    <section class="panel" aria-label="Excel Grid Editor">
+      <h2>Excel Grid Editor</h2>
+      <div class="tabs" id="sheetTabs"></div>
+      <div class="excel-grid">
+        <table id="excel-table">
+          <thead id="excel-header"></thead>
+          <tbody id="excel-body"></tbody>
+        </table>
+      </div>
+      <div class="note" style="margin-top: 1rem;">
+        Klik op elke cel om te bewerken. Formules worden automatisch herberekend en de scenario data wordt bijgewerkt.
+      </div>
+    </section>
+  </main>
+  
+  <footer>
+    <p>Rotterdam Europoint Dashboard — Directe Excel integratie met live berekeningen. <a href="#top">Terug omhoog</a></p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="/static/excel_dashboard.js"></script>
+</body>
+</html>
